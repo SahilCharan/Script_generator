@@ -38,7 +38,8 @@ export default function Home() {
       if (website) fd.append("website_url", website);
       fd.append("platform", platform);
       for (const f of files) fd.append("images", f);
-      const r = await fetch("/api/generate", { method: "POST", body: fd });
+      const base = process.env.NEXT_PUBLIC_BACKEND_URL || "";
+      const r = await fetch(`${base}/api/generate`, { method: "POST", body: fd });
       if (!r.ok) throw new Error(await r.text());
       setResult(await r.json());
     } catch (e: unknown) {
