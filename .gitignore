@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+uploads/
+creative_studio.db
+*.log
+.claude/
+backend/samples/
