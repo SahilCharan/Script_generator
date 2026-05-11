@@ -3,6 +3,7 @@
 Uses tool-use to force the output into the CreativeBrief schema.
 """
 import json
+import re
 from typing import Any
 
 from app.clients.anthropic_client import client, has_anthropic_key, MODEL_OPUS
@@ -15,6 +16,19 @@ def _brief_tool_schema() -> dict[str, Any]:
     # Pydantic v2 → JSON Schema, stripped of $defs for Anthropic's tool-use input_schema.
     raw = CreativeBrief.model_json_schema()
     return _inline_refs(raw)
+
+
+def _sanitize(obj: Any) -> Any:
+    """Strip HTML tags and entities from every string in the output tree."""
+    if isinstance(obj, str):
+        cleaned = re.sub(r"<[^>]+>", " ", obj)
+        cleaned = re.sub(r"&[a-zA-Z#0-9]+;", " ", cleaned)
+        return " ".join(cleaned.split())
+    if isinstance(obj, dict):
+        return {k: _sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(v) for v in obj]
+    return obj
 
 
 def _inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
@@ -93,6 +107,7 @@ async def generate_brief(
 
     for block in resp.content:
         if block.type == "tool_use" and block.name == "emit_creative_brief":
-            return CreativeBrief.model_validate(block.input)
+            clean_input = _sanitize(block.input)
+            return CreativeBrief.model_validate(clean_input)
 
     raise RuntimeError("Model did not return emit_creative_brief tool call")

@@ -1,8 +1,22 @@
 """Stage 3 — Amazon product + reviews via Apify → summarize with Claude."""
 import json
+import re
 
 from app.clients.anthropic_client import client, has_anthropic_key, MODEL_HAIKU
 from app.clients.apify import run_amazon_actor
+
+
+def _strip_html(value: object) -> object:
+    """Recursively strip HTML tags from strings in any nested structure."""
+    if isinstance(value, str):
+        cleaned = re.sub(r"<[^>]+>", " ", value)  # remove tags
+        cleaned = re.sub(r"&[a-zA-Z]+;", " ", cleaned)  # decode entities naively
+        return " ".join(cleaned.split())  # collapse whitespace
+    if isinstance(value, list):
+        return [_strip_html(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _strip_html(v) for k, v in value.items()}
+    return value
 
 
 SUMMARIZE_PROMPT = """Given this Amazon product data (title, features, description, reviews), extract JSON:
@@ -83,7 +97,7 @@ async def analyze_market(url: str | None, brand_name: str) -> dict:
             "_note": "apify returned no items",
         }
 
-    compact = _compress_apify_item(items[0])
+    compact = _strip_html(_compress_apify_item(items[0]))
     if not has_anthropic_key():
         features = compact.get("features") or []
         if isinstance(features, str):

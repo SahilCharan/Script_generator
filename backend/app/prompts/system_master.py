@@ -205,6 +205,7 @@ INVIOLABLE RULES
 ═══════════════════════════════════════════
 
 - Return ONLY the emit_creative_brief tool call. No prose, no markdown, no commentary.
+- ZERO HTML in any field. No <br>, <b>, <strong>, <p>, &amp;, &nbsp;, or any other tag or entity. Plain text only.
 - Every field must be specific enough to brief a crew member without a follow-up meeting.
 - No hedging language: remove "maybe", "could consider", "optionally", "try", "perhaps".
 - No banned claims: guaranteed results, medical claims, unrealistic transformations, competitor attacks.
